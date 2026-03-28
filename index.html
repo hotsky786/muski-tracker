@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#080810">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Muski Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg:#080810;--bg2:#0e0e1a;--surface:rgba(255,255,255,0.04);--surface-solid:#13131f;
+  --surface2:rgba(255,255,255,0.07);--border:rgba(255,255,255,0.08);--border2:rgba(255,255,255,0.12);
+  --accent:#7c6aff;--accent-light:rgba(124,106,255,0.15);--accent-glow:rgba(124,106,255,0.35);
+  --luxury:#ffb547;--luxury-light:rgba(255,181,71,0.12);
+  --text:#f0eff8;--text2:rgba(240,239,248,0.6);--text3:rgba(240,239,248,0.35);
+  --danger:#ff5e7a;--danger-light:rgba(255,94,122,0.12);--success:#4ade80;--warn:#fbbf24;
+  --nav-h:76px;--head:'Outfit',sans-serif;--mono:'JetBrains Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{background:var(--bg);color:var(--text);font-family:var(--head);min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased;}
+
+/* SPLASH */
+#splash{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;transition:opacity .6s ease;}
+.splash-logo{width:72px;height:72px;border-radius:22px;background:linear-gradient(135deg,var(--accent),#a78bfa);display:flex;align-items:center;justify-content:center;font-size:2rem;margin-bottom:20px;box-shadow:0 0 40px var(--accent-glow);animation:splashPop .5s cubic-bezier(.34,1.56,.64,1) both;}
+@keyframes splashPop{from{transform:scale(.5);opacity:0}to{transform:scale(1);opacity:1}}
+.splash-title{font-size:1.8rem;font-weight:800;letter-spacing:-.5px;}
+.splash-title span{color:var(--accent);}
+.splash-sub{color:var(--text3);font-size:.78rem;margin-top:6px;font-family:var(--mono);}
+.splash-dots{display:flex;gap:6px;margin-top:32px;}
+.splash-dot{width:6px;height:6px;border-radius:50%;background:var(--border2);animation:dotPulse 1.2s ease infinite;}
+.splash-dot:nth-child(2){animation-delay:.2s}.splash-dot:nth-child(3){animation-delay:.4s}
+@keyframes dotPulse{0%,80%,100%{background:var(--border2);transform:scale(1)}40%{background:var(--accent);transform:scale(1.3)}}
+
+/* APP */
+#app{display:none;flex-direction:column;min-height:100vh;}
+#app.visible{display:flex;}
+
+/* TOPBAR */
+.topbar-logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,var(--accent),#a78bfa);display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0;box-shadow:0 2px 12px var(--accent-glow);}
+.topbar{padding:18px 20px 12px;display:flex;align-items:flex-start;justify-content:space-between;position:sticky;top:0;z-index:100;background:linear-gradient(to bottom,var(--bg) 70%,transparent);}
+.topbar-sub{font-size:.62rem;font-family:var(--mono);color:var(--text3);letter-spacing:.5px;margin-top:1px;}
+.topbar-title{font-size:1.35rem;font-weight:800;letter-spacing:-.5px;line-height:1;}
+.topbar-title span{color:var(--accent);}
+.topbar-actions{display:flex;gap:8px;padding-top:4px;}
+.topbar-btn{width:38px;height:38px;border-radius:12px;background:var(--surface);border:1px solid var(--border);color:var(--text2);font-size:.9rem;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s;}
+.topbar-btn:active{transform:scale(.9);}
+
+/* PANELS */
+.panel{display:none;padding:0 16px calc(var(--nav-h) + 32px);}
+.panel.active{display:block;animation:panelIn .28s ease;}
+.panel.slide-in-left{animation:slideInLeft .28s cubic-bezier(.25,.46,.45,.94);}
+.panel.slide-in-right{animation:slideInRight .28s cubic-bezier(.25,.46,.45,.94);}
+@keyframes panelIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideInLeft{from{opacity:0;transform:translateX(32px)}to{opacity:1;transform:translateX(0)}}
+@keyframes slideInRight{from{opacity:0;transform:translateX(-32px)}to{opacity:1;transform:translateX(0)}}
+
+/* BOTTOM NAV */
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;z-index:200;height:var(--nav-h);background:rgba(8,8,16,.95);backdrop-filter:blur(24px) saturate(180%);border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-around;padding:0 4px 10px;}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:8px 4px;border:none;background:transparent;color:var(--text3);transition:all .2s;position:relative;font-family:var(--head);}
+.nav-item.active .nav-icon-wrap{transform:scale(1.05);}
+.nav-icon-wrap{width:36px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;transition:all .2s;position:relative;}
+.nav-item.active .nav-icon-wrap{background:var(--ni-bg,var(--accent-light));}
+.nav-icon{font-size:1.2rem;transition:transform .2s;position:relative;z-index:1;filter:grayscale(1) opacity(.45);transition:filter .2s;}
+.nav-item.active .nav-icon{filter:none;}
+.nav-label{font-size:.53rem;font-weight:600;letter-spacing:.3px;text-transform:uppercase;position:relative;z-index:1;transition:color .2s;}
+.nav-item.active .nav-label{color:var(--ni-color,var(--accent));}
+
+/* centre home fab */
+.nav-home-wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:10px;position:relative;cursor:pointer;border:none;background:transparent;font-family:var(--head);}
+.nav-home-fab{width:52px;height:52px;border-radius:18px;background:var(--surface2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:1.4rem;box-shadow:none;transition:all .25s;position:relative;bottom:10px;filter:grayscale(1) opacity(.45);}
+.nav-home-fab.active-home{background:linear-gradient(135deg,var(--accent),#a78bfa);border-color:transparent;box-shadow:0 6px 28px var(--accent-glow),0 0 0 3px rgba(124,106,255,.2);filter:none;}
+.nav-home-label{font-size:.53rem;font-weight:600;letter-spacing:.3px;text-transform:uppercase;color:var(--text3);margin-top:-6px;transition:color .2s;}
+.nav-home-wrap.active-home .nav-home-label{color:var(--accent);}
+.nav-home-fab:active{transform:scale(.9);}
+
+/* ADD FAB - floating above nav */
+.add-fab{position:fixed;bottom:calc(var(--nav-h) + 14px);right:16px;z-index:299;width:48px;height:48px;border-radius:15px;background:linear-gradient(135deg,var(--accent),#a78bfa);border:none;color:#fff;font-size:1.4rem;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 18px var(--accent-glow);transition:all .2s;}
+.add-fab:active{transform:scale(.88);}
+
+/* CARDS */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:18px;margin-bottom:12px;}
+.card-label{font-size:.6rem;color:var(--text3);text-transform:uppercase;letter-spacing:1.2px;font-family:var(--mono);margin-bottom:8px;}
+
+/* LUXURY HERO */
+.luxury-hero{background:linear-gradient(135deg,rgba(255,181,71,.08),rgba(255,181,71,.03));border:1px solid rgba(255,181,71,.2);border-radius:24px;padding:22px;margin-bottom:14px;position:relative;overflow:hidden;}
+.luxury-hero::after{content:'✦';position:absolute;right:-8px;bottom:-24px;font-size:8rem;opacity:.04;color:var(--luxury);pointer-events:none;line-height:1;}
+.luxury-badge{display:inline-flex;align-items:center;gap:5px;background:var(--luxury-light);border:1px solid rgba(255,181,71,.25);border-radius:20px;padding:3px 10px;font-size:.6rem;color:var(--luxury);font-weight:600;letter-spacing:.5px;margin-bottom:10px;font-family:var(--mono);}
+.luxury-amount{font-size:3rem;font-weight:900;color:var(--luxury);letter-spacing:-2px;line-height:1;}
+.luxury-amount.neg{color:var(--danger);}
+.luxury-desc{font-size:.72rem;color:var(--text2);margin-top:6px;}
+.track-wrap{margin-top:14px;}
+.track-labels{display:flex;justify-content:space-between;font-size:.6rem;color:var(--text3);font-family:var(--mono);margin-bottom:6px;}
+.track-bar{height:3px;background:rgba(255,255,255,.06);border-radius:3px;overflow:hidden;}
+.track-fill{height:100%;border-radius:3px;transition:width .7s cubic-bezier(.34,1.56,.64,1);}
+.fill-gold{background:linear-gradient(90deg,var(--luxury),#ffd88a);}
+.fill-red{background:linear-gradient(90deg,var(--danger),#ff8fab);}
+
+
+
+/* QUICK ADD */
+.quick-add-wrap{margin-bottom:14px;}
+.quick-add-title{font-size:.6rem;color:var(--text3);font-family:var(--mono);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;}
+.quick-add-row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;}
+.quick-add-row::-webkit-scrollbar{display:none;}
+.quick-btn{flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 12px;background:var(--surface);border:1px solid var(--border);border-radius:14px;cursor:pointer;transition:all .15s;min-width:64px;}
+.quick-btn:active{transform:scale(.94);background:var(--surface2);}
+.quick-btn-icon{font-size:1.1rem;}
+.quick-btn-name{font-size:.6rem;color:var(--text2);font-weight:600;white-space:nowrap;max-width:60px;overflow:hidden;text-overflow:ellipsis;}
+.quick-btn-amt{font-size:.65rem;color:var(--accent);font-family:var(--mono);}
+.quick-add-manage{flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:10px 12px;background:transparent;border:1px dashed var(--border2);border-radius:14px;cursor:pointer;transition:all .15s;min-width:56px;color:var(--text3);font-size:.6rem;font-weight:600;}
+.quick-add-manage:active{background:var(--surface2);}
+
+/* STATS GRID */
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:16px;position:relative;overflow:hidden;}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;border-radius:2px 2px 0 0;opacity:0;}
+.stat-card.ok::before{background:var(--success);opacity:1;}
+.stat-card.warn::before{background:var(--warn);opacity:1;}
+.stat-card.over::before{background:var(--danger);opacity:1;}
+.stat-lbl{font-size:.58rem;color:var(--text3);text-transform:uppercase;letter-spacing:1px;font-family:var(--mono);margin-bottom:6px;}
+.stat-val{font-size:1.5rem;font-weight:800;letter-spacing:-.5px;}
+.stat-sub{font-size:.62rem;color:var(--text3);margin-top:4px;}
+.prog-wrap{margin-top:10px;height:3px;background:rgba(255,255,255,.06);border-radius:3px;overflow:hidden;}
+.prog-fill{height:100%;border-radius:3px;transition:width .6s ease;}
+.prog-ok{background:var(--success);}.prog-warn{background:var(--warn);}.prog-over{background:var(--danger);}
+
+/* LIMIT HISTORY BADGE */
+.limit-history-badge{display:inline-flex;align-items:center;gap:4px;font-size:.6rem;color:var(--text3);font-family:var(--mono);background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:3px 8px;margin-top:4px;}
+
+/* STATUS */
+.status-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:16px;margin-bottom:14px;}
+.status-text{font-size:.82rem;line-height:1.6;color:var(--text2);}
+
+/* SECTION HEADER */
+.sec-head{display:flex;align-items:center;justify-content:space-between;margin:4px 0 10px;}
+.sec-title{font-size:1rem;font-weight:700;letter-spacing:-.3px;}
+.sec-badge{font-size:.6rem;font-family:var(--mono);background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:3px 10px;color:var(--text3);}
+
+/* TX ITEMS */
+.tx-list{display:flex;flex-direction:column;gap:8px;}
+.tx-wrap{position:relative;border-radius:16px;overflow:hidden;margin-bottom:0;}
+.tx-delete-bg{position:absolute;right:0;top:0;bottom:0;width:80px;background:var(--danger);display:flex;align-items:center;justify-content:center;border-radius:16px;font-size:1.2rem;color:#fff;pointer-events:none;opacity:0;transition:opacity .15s;}
+.tx-item{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:12px 14px;transition:transform .2s cubic-bezier(.25,.46,.45,.94),box-shadow .2s,background .15s;animation:txIn .25s ease both;position:relative;z-index:1;user-select:none;touch-action:pan-y;}
+@keyframes txIn{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:translateX(0)}}
+.tx-item.swiping{transition:none;}
+.tx-item.deleting{animation:txOut .3s ease forwards;}
+@keyframes txOut{to{opacity:0;transform:translateX(-100%) scaleY(0.5);}}
+.tx-item.pop-in{animation:popIn .3s cubic-bezier(.34,1.56,.64,1) both;}
+@keyframes popIn{from{opacity:0;transform:scale(.9) translateY(6px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.tx-icon{width:42px;height:42px;border-radius:12px;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:1.15rem;flex-shrink:0;}
+.tx-info{flex:1;min-width:0;}
+.tx-name{font-size:.85rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.tx-meta{font-size:.6rem;color:var(--text3);margin-top:2px;font-family:var(--mono);}
+.tx-right{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0;}
+.tx-amount{font-size:.9rem;font-weight:700;color:var(--danger);font-family:var(--mono);}
+
+/* HAPTIC FLASH */
+@keyframes hapticFlash{0%{opacity:1}30%{opacity:.4}60%{opacity:1}100%{opacity:1}}
+@keyframes hapticScale{0%{transform:scale(1)}40%{transform:scale(.97)}70%{transform:scale(1.01)}100%{transform:scale(1)}}
+@keyframes addPop{0%{transform:scale(1)}35%{transform:scale(1.03)}65%{transform:scale(.99)}100%{transform:scale(1)}}
+.haptic-flash{animation:hapticFlash .25s ease,hapticScale .25s ease;}
+.add-pop{animation:addPop .35s cubic-bezier(.34,1.56,.64,1);}
+
+/* CONFETTI */
+.confetti-canvas{position:fixed;inset:0;pointer-events:none;z-index:8000;}
+
+/* LUXURY CARD POP */
+@keyframes luxPop{0%{transform:scale(1)}40%{transform:scale(1.015)}70%{transform:scale(.998)}100%{transform:scale(1)}}
+.lux-pop{animation:luxPop .4s cubic-bezier(.34,1.56,.64,1);}
+
+/* EMPTY */
+.empty{text-align:center;padding:40px 24px;color:var(--text3);}
+.empty-art{width:100px;height:100px;border-radius:28px;background:var(--surface2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:2.8rem;margin:0 auto 16px;position:relative;}
+.empty-art::after{content:'';position:absolute;inset:-8px;border-radius:34px;border:1px dashed var(--border);animation:emptyPulse 3s ease infinite;}
+@keyframes emptyPulse{0%,100%{opacity:.4;transform:scale(1)}50%{opacity:.8;transform:scale(1.03)}}
+.empty-title{font-size:.92rem;font-weight:700;color:var(--text2);margin-bottom:6px;}
+.empty p{font-size:.75rem;line-height:1.7;color:var(--text3);}
+.empty-cta{display:inline-block;margin-top:14px;padding:9px 20px;background:var(--accent-light);border:1px solid rgba(124,106,255,.3);border-radius:20px;color:var(--accent);font-size:.75rem;font-weight:600;cursor:pointer;}
+
+/* CHIPS */
+.chips-wrap{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:14px;}
+.chips-wrap::-webkit-scrollbar{display:none;}
+.chip{flex-shrink:0;padding:6px 14px;border-radius:20px;font-size:.7rem;font-weight:600;cursor:pointer;background:var(--surface);border:1px solid var(--border);color:var(--text3);transition:all .15s;white-space:nowrap;}
+.chip.active{background:var(--accent-light);border-color:rgba(124,106,255,.4);color:var(--accent);}
+
+/* CHARTS */
+.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:18px;margin-bottom:12px;}
+.chart-wrap{position:relative;height:200px;margin-top:14px;}
+.overview-row{display:flex;gap:10px;margin-bottom:14px;}
+.ov-pill{flex:1;padding:14px 10px;border-radius:16px;background:var(--surface);border:1px solid var(--border);text-align:center;}
+.ov-val{font-size:1.15rem;font-weight:800;letter-spacing:-.5px;}
+.ov-lbl{font-size:.55rem;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;font-family:var(--mono);margin-top:3px;}
+
+/* BUDGET */
+.budget-row{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px 16px;margin-bottom:8px;}
+.budget-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.budget-left{display:flex;align-items:center;gap:10px;}
+.budget-icon{font-size:1.2rem;}
+.budget-name{font-size:.82rem;font-weight:600;}
+.budget-spent{font-size:.6rem;color:var(--text3);font-family:var(--mono);}
+.budget-right{text-align:right;}
+.budget-limit{font-size:.82rem;font-weight:700;font-family:var(--mono);}
+.budget-pct{font-size:.58rem;color:var(--text3);}
+
+/* LIMIT HISTORY */
+.limit-hist-item{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--surface2);border-radius:10px;margin-bottom:6px;}
+.limit-hist-val{font-family:var(--mono);font-size:.82rem;font-weight:600;color:var(--accent);}
+.limit-hist-date{font-family:var(--mono);font-size:.62rem;color:var(--text3);}
+.limit-hist-current{font-size:.58rem;color:var(--success);background:rgba(74,222,128,.1);border-radius:6px;padding:2px 6px;}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;z-index:500;background:rgba(8,8,16,.82);backdrop-filter:blur(12px);display:none;align-items:flex-end;justify-content:center;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:28px 28px 0 0;padding:12px 20px 44px;width:100%;max-width:500px;max-height:92vh;overflow-y:auto;animation:modalUp .35s cubic-bezier(.34,1.2,.64,1);scrollbar-width:none;}
+.modal::-webkit-scrollbar{display:none;}
+@keyframes modalUp{from{transform:translateY(100%);opacity:.5}to{transform:translateY(0);opacity:1}}
+@keyframes modalDown{from{transform:translateY(0);opacity:1}to{transform:translateY(100%);opacity:.5}}
+.modal.closing{animation:modalDown .3s cubic-bezier(.4,0,.6,1) forwards;}
+.modal-handle{width:36px;height:4px;background:var(--border2);border-radius:2px;margin:0 auto 20px;}
+.modal-title{font-size:1.3rem;font-weight:800;letter-spacing:-.5px;margin-bottom:20px;}
+
+/* FORM */
+.form-group{margin-bottom:14px;}
+.form-label{font-size:.6rem;color:var(--text3);text-transform:uppercase;letter-spacing:1px;font-family:var(--mono);margin-bottom:7px;display:block;}
+.form-input{width:100%;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:12px;padding:12px 14px;color:var(--text);font-family:var(--head);font-size:.9rem;outline:none;transition:border-color .2s,background .2s;}
+.form-input:focus{border-color:rgba(124,106,255,.5);background:rgba(124,106,255,.04);}
+.form-input::placeholder{color:var(--text3);}
+.form-input[readonly]{color:var(--text3);cursor:not-allowed;}
+.amt-row{display:flex;align-items:center;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:12px;overflow:hidden;transition:border-color .2s;}
+.amt-row:focus-within{border-color:rgba(124,106,255,.5);}
+.amt-prefix{padding:0 14px;font-size:1.1rem;color:var(--text3);font-weight:700;}
+.amt-input{flex:1;background:transparent;border:none;padding:14px 14px 14px 0;color:var(--text);font-family:var(--head);font-size:1.1rem;font-weight:700;outline:none;}
+.amt-input::placeholder{color:var(--text3);font-weight:400;font-size:.95rem;}
+.cat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;}
+.cat-btn{padding:10px 6px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--border);color:var(--text3);font-family:var(--head);font-size:.64rem;font-weight:600;cursor:pointer;text-align:center;transition:all .15s;}
+.cat-btn.selected{background:var(--accent-light);border-color:rgba(124,106,255,.4);color:var(--accent);}
+.cat-btn:active{transform:scale(.95);}
+.cat-icon-lg{font-size:1.2rem;display:block;margin-bottom:4px;}
+.add-cat-btn{width:100%;margin-top:8px;padding:10px;background:transparent;border:1px dashed var(--border2);border-radius:12px;color:var(--text3);font-family:var(--head);font-size:.72rem;cursor:pointer;transition:all .15s;}
+.add-cat-btn:active{background:var(--surface2);}
+.new-cat-box{display:none;margin-top:10px;padding:14px;background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:14px;}
+.new-cat-title{font-size:.6rem;color:var(--text3);letter-spacing:1px;text-transform:uppercase;font-family:var(--mono);margin-bottom:10px;}
+.new-cat-row{display:flex;gap:8px;margin-bottom:10px;}
+.submit-btn{width:100%;padding:15px;border-radius:14px;background:linear-gradient(135deg,var(--accent),#a78bfa);color:#fff;font-family:var(--head);font-size:.95rem;font-weight:700;border:none;cursor:pointer;margin-top:6px;box-shadow:0 4px 16px var(--accent-glow);transition:all .2s;}
+.submit-btn:active{transform:scale(.98);opacity:.9;}
+.danger-btn{width:100%;padding:14px;border-radius:14px;background:var(--danger-light);color:var(--danger);border:1px solid rgba(255,94,122,.25);font-family:var(--head);font-size:.9rem;font-weight:600;cursor:pointer;margin-top:8px;transition:all .2s;}
+.secondary-btn{width:100%;padding:12px;border-radius:14px;background:var(--surface2);color:var(--text2);border:1px solid var(--border);font-family:var(--head);font-size:.85rem;font-weight:600;cursor:pointer;margin-top:8px;}
+
+/* QUICK ADD MODAL */
+.qa-item{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--surface);border:1px solid var(--border);border-radius:14px;margin-bottom:8px;}
+.qa-item-icon{font-size:1.2rem;width:36px;text-align:center;}
+.qa-item-info{flex:1;}
+.qa-item-name{font-size:.85rem;font-weight:600;}
+.qa-item-meta{font-size:.62rem;color:var(--text3);font-family:var(--mono);}
+.qa-item-del{background:transparent;border:1px solid var(--border);border-radius:8px;color:var(--danger);padding:5px 8px;cursor:pointer;font-size:.65rem;}
+
+/* SETTINGS */
+.set-section{margin-bottom:16px;}
+.set-label{font-size:.6rem;color:var(--text3);letter-spacing:1.5px;text-transform:uppercase;font-family:var(--mono);margin-bottom:10px;padding:0 2px;}
+
+/* TOAST */
+.toast{position:fixed;bottom:calc(var(--nav-h) + 12px);left:50%;transform:translateX(-50%) translateY(10px);background:var(--surface-solid);border:1px solid var(--border2);border-radius:12px;padding:10px 18px;font-size:.78rem;font-weight:500;opacity:0;transition:all .3s cubic-bezier(.34,1.2,.64,1);z-index:9000;white-space:nowrap;pointer-events:none;backdrop-filter:blur(20px);}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div class="splash-logo">💸</div>
+  <div class="splash-title">Muski <span>Tracker</span></div>
+  <div class="splash-sub">your personal money buddy</div>
+  <div class="splash-dots"><div class="splash-dot"></div><div class="splash-dot"></div><div class="splash-dot"></div></div>
+</div>
+
+<canvas id="confetti-canvas" class="confetti-canvas"></canvas>
+<!-- APP -->
+<div id="app" ontouchstart="appSwipeStart(event)" ontouchmove="appSwipeMove(event)" ontouchend="appSwipeEnd(event)">
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:14px;">
+      <div class="topbar-logo">💸</div>
+      <div>
+        <div class="topbar-title">Muski <span>₹</span></div>
+        <div class="topbar-sub" id="panel-subtitle"></div>
+      </div>
+    </div>
+    <div class="topbar-actions"></div>
+  </div>
+
+  <!-- HOME -->
+  <div class="panel active" id="panel-home">
+    <!-- LUXURY HERO -->
+    <div class="luxury-hero">
+      <div class="luxury-badge">✦ LUXURY POOL</div>
+      <div class="luxury-amount" id="luxury-amount">₹0</div>
+      <div class="luxury-desc" id="luxury-sub">saved from daily limits</div>
+      <div class="track-wrap">
+        <div class="track-labels"><span id="lux-left">₹0 saved</span><span id="lux-right">Daily: ₹0</span></div>
+        <div class="track-bar"><div class="track-fill fill-gold" id="luxury-bar" style="width:0%"></div></div>
+      </div>
+
+    </div>
+
+    <!-- QUICK ADD -->
+    <div class="quick-add-wrap">
+      <div class="quick-add-title">⚡ Quick Add</div>
+      <div class="quick-add-row" id="quick-add-row">
+        <div class="quick-add-manage" onclick="openQuickManage()"><span style="font-size:1rem">＋</span><span>Manage</span></div>
+      </div>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats-grid">
+      <div class="stat-card" id="today-card">
+        <div class="stat-lbl">Today</div>
+        <div class="stat-val" id="today-spent">₹0</div>
+        <div class="stat-sub" id="today-limit-sub">of ₹0</div>
+        <div class="prog-wrap"><div class="prog-fill prog-ok" id="today-prog" style="width:0%"></div></div>
+      </div>
+      <div class="stat-card" id="month-card">
+        <div class="stat-lbl">This Month</div>
+        <div class="stat-val" id="month-spent">₹0</div>
+        <div class="stat-sub" id="month-limit-sub">of ₹0</div>
+        <div class="prog-wrap"><div class="prog-fill prog-ok" id="month-prog" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <div class="status-card">
+      <div class="card-label">💡 Today's Insight</div>
+      <div class="status-text" id="today-status-text"></div>
+    </div>
+
+    <div class="sec-head">
+      <span class="sec-title">Today's Spends</span>
+      <span class="sec-badge" id="today-count">0 txns</span>
+    </div>
+    <div class="tx-list" id="today-tx-list">
+      <div class="empty"><div class="empty-art">🍃</div><div class="empty-title">All clear today!</div><p>Nothing spent yet.<br>Every rupee saved goes to<br>your luxury pool ✦</p></div>
+    </div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="panel" id="panel-history">
+    <div class="sec-head"><span class="sec-title">All Transactions</span><span class="sec-badge" id="all-count">0</span></div>
+    <div class="chips-wrap" id="history-filter"></div>
+    <div class="tx-list" id="all-tx-list"><div class="empty"><div class="empty-art">📭</div><div class="empty-title">Nothing here yet</div><p>Add your first expense<br>using the + button below</p><div class="empty-cta" onclick="openModal()">+ Add Expense</div></div></div>
+  </div>
+
+  <!-- CHARTS -->
+  <div class="panel" id="panel-charts">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;">
+      <button onclick="shiftChartMonth(-1)" style="width:36px;height:36px;border-radius:10px;background:var(--surface);border:1px solid var(--border);color:var(--text2);font-size:1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;">‹</button>
+      <div style="flex:1;text-align:center;font-size:.82rem;font-weight:700;font-family:var(--mono);" id="chart-month-nav"></div>
+      <button onclick="shiftChartMonth(1)" id="chart-next-btn" style="width:36px;height:36px;border-radius:10px;background:var(--surface);border:1px solid var(--border);color:var(--text2);font-size:1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;">›</button>
+    </div>
+    <div class="overview-row">
+      <div class="ov-pill"><div class="ov-val" id="ov-month">₹0</div><div class="ov-lbl">Month</div></div>
+      <div class="ov-pill"><div class="ov-val" id="ov-avg">₹0</div><div class="ov-lbl">Avg/Day</div></div>
+      <div class="ov-pill"><div class="ov-val" id="ov-txns">0</div><div class="ov-lbl">Txns</div></div>
+    </div>
+    <div class="chart-card">
+      <div class="sec-head" style="margin:0"><span class="sec-title">By Category</span><span class="sec-badge" id="chart-month-lbl"></span></div>
+      <div class="chart-wrap"><canvas id="pieChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="sec-head" style="margin:0"><span class="sec-title">Daily Spending</span><span class="sec-badge">14 days</span></div>
+      <div class="chart-wrap"><canvas id="barChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="sec-head" style="margin:0"><span class="sec-title">Luxury Pool</span><span class="sec-badge">trend</span></div>
+      <div class="chart-wrap"><canvas id="luxuryChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- BUDGET -->
+  <div class="panel" id="panel-budget">
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-label">Limits Overview</div>
+      <div style="display:flex;gap:20px;margin-top:4px">
+        <div><div style="font-size:.58rem;color:var(--text3);font-family:var(--mono);margin-bottom:2px">DAILY</div><div style="font-size:1.5rem;font-weight:800;letter-spacing:-.5px" id="b-daily">₹0</div></div>
+        <div style="width:1px;background:var(--border)"></div>
+        <div><div style="font-size:.58rem;color:var(--text3);font-family:var(--mono);margin-bottom:2px">MONTHLY</div><div style="font-size:1.5rem;font-weight:800;letter-spacing:-.5px" id="b-monthly">₹0</div></div>
+      </div>
+    </div>
+    <div class="sec-head"><span class="sec-title">Category Budgets</span></div>
+    <div id="budget-cat-list"></div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="panel" id="panel-settings">
+    <div class="set-section">
+      <div class="set-label">Daily &amp; Monthly Limits</div>
+      <div class="card">
+        <div class="form-group">
+          <label class="form-label">Daily Limit</label>
+          <div class="amt-row"><span class="amt-prefix">₹</span><input class="amt-input" id="set-daily" type="number" placeholder="e.g. 300" inputmode="decimal" oninput="updateAutoMonthly()"></div>
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label">Monthly Limit <span style="color:var(--accent);font-family:var(--mono);font-size:.55rem">AUTO</span></label>
+          <div class="amt-row" style="opacity:.45"><span class="amt-prefix">₹</span><input class="amt-input" id="set-monthly" type="number" placeholder="Auto from daily" readonly></div>
+          <div style="font-size:.58rem;color:var(--text3);font-family:var(--mono);margin-top:5px">= daily × days in current month</div>
+        </div>
+      </div>
+    </div>
+    <!-- LIMIT HISTORY -->
+    <div class="set-section">
+      <div class="set-label">Daily Limit History</div>
+      <div class="card"><div id="limit-history-list"></div></div>
+    </div>
+    <div class="set-section">
+      <div class="set-label">Category Budgets (₹/month)</div>
+      <div class="card"><div id="cat-budget-inputs"></div></div>
+    </div>
+    <button class="submit-btn" onclick="saveSettings()">Save Settings</button>
+
+    <div class="set-section" style="margin-top:16px;">
+      <div class="set-label">Backup &amp; Restore</div>
+      <div class="card">
+        <div style="font-size:.78rem;color:var(--text2);line-height:1.6;margin-bottom:14px;">
+          Export saves <strong>all your data</strong> — expenses, categories, shortcuts, limit history — into a single <code style="background:var(--surface2);padding:1px 5px;border-radius:4px;font-family:var(--mono);font-size:.7rem">.json</code> file. Import restores everything from that file.
+        </div>
+        <div style="display:flex;gap:10px;">
+          <button onclick="exportData()" style="flex:1;padding:13px;border-radius:12px;background:var(--accent-light);border:1px solid rgba(124,106,255,.3);color:var(--accent);font-family:var(--head);font-size:.85rem;font-weight:700;cursor:pointer;transition:all .2s;">⬇ Export</button>
+          <button onclick="document.getElementById('import-file').click()" style="flex:1;padding:13px;border-radius:12px;background:var(--surface2);border:1px solid var(--border2);color:var(--text2);font-family:var(--head);font-size:.85rem;font-weight:700;cursor:pointer;transition:all .2s;">⬆ Import</button>
+          <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(event)">
+        </div>
+      </div>
+    </div>
+
+    <div class="set-section">
+      <div class="set-label">Danger Zone</div>
+      <button class="danger-btn" style="margin-top:0;" onclick="confirmReset()">Reset All Data</button>
+    </div>
+    <div style="height:8px"></div>
+  </div>
+</div>
+
+
+
+<!-- ADD FAB -->
+<button class="add-fab" onclick="openModal()">＋</button>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <button class="nav-item" id="nav-history" onclick="showPanel('history')" style="--ni-color:#60d4f0;--ni-bg:rgba(96,212,240,0.12);">
+    <div class="nav-icon-wrap"><span class="nav-icon">📋</span></div>
+    <span class="nav-label">History</span>
+  </button>
+  <button class="nav-item" id="nav-charts" onclick="showPanel('charts')" style="--ni-color:#a78bfa;--ni-bg:rgba(167,139,250,0.12);">
+    <div class="nav-icon-wrap"><span class="nav-icon">📊</span></div>
+    <span class="nav-label">Charts</span>
+  </button>
+  <button class="nav-home-wrap active-home" id="nav-home" onclick="showPanel('home')">
+    <div class="nav-home-fab" id="nav-home-fab">🏠</div>
+    <span class="nav-home-label" id="nav-home-label">Home</span>
+  </button>
+  <button class="nav-item" id="nav-budget" onclick="showPanel('budget')" style="--ni-color:#4ade80;--ni-bg:rgba(74,222,128,0.12);">
+    <div class="nav-icon-wrap"><span class="nav-icon">🎯</span></div>
+    <span class="nav-label">Budget</span>
+  </button>
+  <button class="nav-item" id="nav-settings" onclick="showPanel('settings')" style="--ni-color:#fbbf24;--ni-bg:rgba(251,191,36,0.12);">
+    <div class="nav-icon-wrap"><span class="nav-icon">⚙️</span></div>
+    <span class="nav-label">Settings</span>
+  </button>
+</nav>
+
+<!-- ADD EXPENSE MODAL -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModalOutside(event)">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+      <div class="modal-title" style="margin-bottom:0;">Add Expense</div>
+      <button onclick="closeModal()" style="width:32px;height:32px;border-radius:10px;background:var(--surface2);border:1px solid var(--border);color:var(--text2);font-size:.85rem;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;">✕</button>
+    </div>
+    <div class="form-group"><label class="form-label">Amount</label><div class="amt-row"><span class="amt-prefix">₹</span><input class="amt-input" id="exp-amount" type="number" placeholder="0.00" inputmode="decimal"></div></div>
+    <div class="form-group"><label class="form-label">Description</label><input class="form-input" id="exp-desc" type="text" placeholder="e.g. Lunch at canteen"></div>
+    <div class="form-group"><label class="form-label">Date</label><input class="form-input" id="exp-date" type="date"></div>
+    <div class="form-group">
+      <label class="form-label">Category</label>
+      <div class="cat-grid" id="cat-grid"></div>
+      <button type="button" class="add-cat-btn" onclick="toggleNewCatForm()">+ Add New Category</button>
+      <div class="new-cat-box" id="new-cat-form">
+        <div class="new-cat-title">New Category</div>
+        <div class="new-cat-row">
+          <input class="form-input" id="new-cat-emoji" type="text" placeholder="😀" style="width:56px;text-align:center;font-size:1.2rem" maxlength="2">
+          <input class="form-input" id="new-cat-name" type="text" placeholder="Category name" style="flex:1">
+        </div>
+        <button type="button" onclick="saveNewCat()" style="width:100%;padding:10px;border-radius:10px;background:var(--accent-light);border:1px solid rgba(124,106,255,.3);color:var(--accent);font-family:var(--head);font-size:.82rem;font-weight:600;cursor:pointer">Save &amp; Select</button>
+      </div>
+    </div>
+    <div class="form-group" id="save-quick-wrap" style="display:flex;align-items:center;gap:8px;margin-bottom:0">
+      <input type="checkbox" id="save-as-quick" style="width:16px;height:16px;accent-color:var(--accent);cursor:pointer">
+      <label for="save-as-quick" style="font-size:.75rem;color:var(--text2);cursor:pointer">Save as Quick-Add shortcut ⚡</label>
+    </div>
+    <button class="submit-btn" onclick="addExpense()">Add Expense</button>
+  </div>
+</div>
+
+<!-- QUICK-ADD MANAGE MODAL -->
+<div class="modal-overlay" id="qa-modal-overlay" onclick="if(event.target.id==='qa-modal-overlay')closeQAModal()">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">⚡ Quick-Add Shortcuts</div>
+    <div id="qa-manage-list"></div>
+    <button class="secondary-btn" onclick="closeQAModal()">Done</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── CONSTANTS & DATA ───
+const DEFAULT_CATS = {
+  food:{name:'Food & Dining',icon:'🍔'},transport:{name:'Transport',icon:'🚗'},
+  study:{name:'Study/Books',icon:'📚'},entertainment:{name:'Fun',icon:'🎮'},
+  rent:{name:'Rent/Bills',icon:'🏠'},misc:{name:'Misc',icon:'📦'}
+};
+const DEF_DATA = {
+  expenses:[], customCats:{}, luxNotes:[],quickShortcuts:[],
+  settings:{daily:300,catBudgets:{food:2000,transport:1500,study:1000,entertainment:800,rent:0,misc:500}},
+  limitHistory:[] // [{daily, from}] sorted by from asc
+};
+let data = JSON.parse(localStorage.getItem('muski_data') || JSON.stringify(DEF_DATA));
+// migrations
+if (!data.customCats) data.customCats={};
+if (!data.luxNotes) data.luxNotes=[];
+if (!data.quickShortcuts) data.quickShortcuts=[];
+if (!data.limitHistory) {
+  // seed with current daily from beginning of time
+  data.limitHistory = data.settings.daily ? [{daily:data.settings.daily, from:'2000-01-01'}] : [];
+}
+
+function getCats(){return {...DEFAULT_CATS,...data.customCats};}
+let CATS=getCats();
+
+function daysInMonth(){const n=new Date();return new Date(n.getFullYear(),n.getMonth()+1,0).getDate();}
+function autoMonthly(){return (data.settings.daily||0)*daysInMonth();}
+
+function save(){
+  data.settings.monthly=autoMonthly();
+  localStorage.setItem('muski_data',JSON.stringify(data));
+}
+
+// ─── DATE HELPERS ───
+function todayStr(){
+  const d=new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function localDs(d){
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function fmt(ds){return new Date(ds+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});}
+
+// ─── LIMIT HISTORY: get daily limit for a specific date ───
+function getDailyForDate(dateStr){
+  // limitHistory sorted ascending by from
+  const hist = [...data.limitHistory].sort((a,b)=>a.from.localeCompare(b.from));
+  let daily = hist.length ? hist[0].daily : (data.settings.daily||0);
+  for (const h of hist){
+    if (h.from <= dateStr) daily = h.daily;
+    else break;
+  }
+  return daily;
+}
+
+// ─── LUXURY CALC (date-aware limits) ───
+function calcLuxury(){
+  if (!data.limitHistory.length) return {pool:0,history:[]};
+  const today=todayStr();
+  const first=data.expenses.length>0?data.expenses.reduce((a,b)=>a.date<b.date?a:b).date:today;
+  const days=[];
+  let cur=new Date(first+'T00:00:00'), end=new Date(today+'T00:00:00');
+  while(cur<=end){days.push(localDs(cur));cur.setDate(cur.getDate()+1);}
+  let pool=0; const history=[];
+  for (const day of days){
+    const limit=getDailyForDate(day);
+    const spent=data.expenses.filter(e=>e.date===day).reduce((s,e)=>s+e.amount,0);
+    pool+=limit-spent;
+    history.push({date:day,spend:spent,pool:Math.round(pool),limit});
+  }
+  return {pool:Math.round(pool),history};
+}
+
+// ─── RENDER HOME ───
+function getGreeting(){
+  const h=new Date().getHours();
+  if(h>=5&&h<12)  return '🌅 Good morning, Prince!';
+  if(h>=12&&h<17) return '☀️ Good afternoon, Prince!';
+  if(h>=17&&h<21) return '🌆 Good evening, Prince!';
+  return '🌙 Good night, Prince!';
+}
+
+function renderHome(){
+  const today=todayStr();
+  document.getElementById('panel-subtitle').textContent=getGreeting();
+  const todayExps=data.expenses.filter(e=>e.date===today);
+  const todayTotal=todayExps.reduce((s,e)=>s+e.amount,0);
+  const monthStr=today.slice(0,7);
+  const monthTotal=data.expenses.filter(e=>e.date.startsWith(monthStr)).reduce((s,e)=>s+e.amount,0);
+  const daily=data.settings.daily||0, monthly=autoMonthly();
+
+  document.getElementById('today-spent').textContent='₹'+todayTotal;
+  document.getElementById('today-limit-sub').textContent='of ₹'+daily+' limit';
+  document.getElementById('month-spent').textContent='₹'+monthTotal;
+  document.getElementById('month-limit-sub').textContent='of ₹'+monthly+' limit';
+
+  const tp=Math.min(daily?(todayTotal/daily)*100:0,100);
+  const mp=Math.min(monthly?(monthTotal/monthly)*100:0,100);
+  const tpEl=document.getElementById('today-prog'),tcEl=document.getElementById('today-card');
+  tpEl.style.width=tp+'%'; tpEl.className='prog-fill '+(tp>=100?'prog-over':tp>=80?'prog-warn':'prog-ok');
+  tcEl.className='stat-card '+(tp>=100?'over':tp>=80?'warn':'ok');
+  const mpEl=document.getElementById('month-prog'),mcEl=document.getElementById('month-card');
+  mpEl.style.width=mp+'%'; mpEl.className='prog-fill '+(mp>=100?'prog-over':mp>=80?'prog-warn':'prog-ok');
+  mcEl.className='stat-card '+(mp>=100?'over':mp>=80?'warn':'ok');
+
+  const lux=calcLuxury(), pool=lux.pool;
+  const amtEl=document.getElementById('luxury-amount');
+  amtEl.textContent=(pool>=0?'₹':'-₹')+Math.abs(pool);
+  amtEl.className='luxury-amount'+(pool<0?' neg':'');
+  document.getElementById('luxury-sub').textContent=pool>=0?'guilt-free splurge money ✦':'overspent — recover tomorrow 💪';
+  document.getElementById('lux-left').textContent='₹'+Math.abs(pool);
+  document.getElementById('lux-right').textContent='Daily: ₹'+daily;
+  const lp=daily?Math.min(Math.abs(pool)/(daily*30)*100,100):0;
+  const bar=document.getElementById('luxury-bar');
+  bar.style.width=lp+'%'; bar.className='track-fill '+(pool>=0?'fill-gold':'fill-red');
+  checkLuxMilestone(pool);
+
+  renderQuickAdd();
+
+  const rem=daily-todayTotal;
+  let st='';
+  if(!daily) st='Set a daily limit in <strong>Settings</strong> to start tracking!';
+  else if(rem>0) st=`Spent <strong style="color:var(--accent)">₹${todayTotal}</strong> today. <strong style="color:var(--success)">₹${rem}</strong> remaining — unspent goes to luxury pool! 🏆`;
+  else if(rem===0) st=`Hit your daily limit of ₹${daily} exactly. Nothing saved, nothing lost. 🎯`;
+  else st=`Overspent by <strong style="color:var(--danger)">₹${Math.abs(rem)}</strong> — deducted from luxury pool. Recover tomorrow! 💪`;
+  document.getElementById('today-status-text').innerHTML=st;
+
+  document.getElementById('today-count').textContent=todayExps.length+' txns';
+  document.getElementById('today-tx-list').innerHTML=todayExps.length===0
+    ?'<div class="empty"><div class="empty-art">🍃</div><div class="empty-title">All clear today!</div><p>Nothing spent yet.<br>Every rupee saved goes to your luxury pool ✦</p></div>'
+    :[...todayExps].reverse().map(txHTML).join('');
+}
+
+
+
+// ─── QUICK ADD ───
+function renderQuickAdd(){
+  const row=document.getElementById('quick-add-row');
+  const cats=getCats();
+  const shortcuts=data.quickShortcuts;
+  row.innerHTML=shortcuts.map(s=>`
+    <div class="quick-btn" onclick="quickAddExpense('${s.id}')">
+      <span class="quick-btn-icon">${cats[s.cat]?.icon||'📌'}</span>
+      <span class="quick-btn-name">${s.name||cats[s.cat]?.name||s.cat}</span>
+      <span class="quick-btn-amt">₹${s.amount}</span>
+    </div>`).join('')+
+    `<div class="quick-add-manage" onclick="openQuickManage()"><span style="font-size:1rem">＋</span><span>Manage</span></div>`;
+}
+function quickAddExpense(id){
+  const s=data.quickShortcuts.find(x=>x.id===id);
+  if(!s) return;
+  data.expenses.push({id:Date.now().toString(),amount:s.amount,desc:s.name,date:todayStr(),cat:s.cat});
+  save(); renderHome();
+  showToast('⚡ ₹'+s.amount+' added!');
+}
+function openQuickManage(){
+  const cats=getCats();
+  const list=document.getElementById('qa-manage-list');
+  list.innerHTML=data.quickShortcuts.length===0
+    ?'<div class="empty" style="padding:24px"><div class="empty-icon">⚡</div><p>No shortcuts yet.<br>Check "Save as Quick-Add" when adding an expense!</p></div>'
+    :data.quickShortcuts.map(s=>`
+      <div class="qa-item">
+        <div class="qa-item-icon">${cats[s.cat]?.icon||'📌'}</div>
+        <div class="qa-item-info">
+          <div class="qa-item-name">${s.name||cats[s.cat]?.name}</div>
+          <div class="qa-item-meta">₹${s.amount} · ${cats[s.cat]?.name||s.cat}</div>
+        </div>
+        <button class="qa-item-del" onclick="deleteShortcut('${s.id}')">Remove</button>
+      </div>`).join('');
+  document.getElementById('qa-modal-overlay').classList.add('open');
+}
+function closeQAModal(){document.getElementById('qa-modal-overlay').classList.remove('open');}
+function deleteShortcut(id){
+  data.quickShortcuts=data.quickShortcuts.filter(s=>s.id!==id);
+  save(); openQuickManage(); renderQuickAdd(); showToast('🗑️ Shortcut removed');
+}
+
+// ─── TX HTML ───
+function txHTML(tx){
+  const cats=getCats(), cat=cats[tx.cat]||{name:tx.cat,icon:'📌'};
+  return `<div class="tx-wrap" id="wrap-${tx.id}">
+    <div class="tx-delete-bg" id="delbg-${tx.id}">🗑️</div>
+    <div class="tx-item pop-in" id="tx-${tx.id}" data-id="${tx.id}" ontouchstart="swipeStart(event,this)" ontouchmove="swipeMove(event,this)" ontouchend="swipeEnd(event,this)">
+      <div class="tx-icon">${cat.icon}</div>
+      <div class="tx-info"><div class="tx-name">${tx.desc||cat.name}</div><div class="tx-meta">${cat.name} · ${fmt(tx.date)}</div></div>
+      <div class="tx-right"><div class="tx-amount">-₹${tx.amount}</div></div>
+    </div>
+  </div>`;
+}
+
+// ─── HISTORY ───
+let histFilter='all';
+function filterHistory(cat,el){
+  histFilter=cat;
+  document.querySelectorAll('#history-filter .chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active'); renderHistList();
+}
+function renderHistory(){
+  const cats=getCats();
+  document.getElementById('history-filter').innerHTML=
+    `<div class="chip active" onclick="filterHistory('all',this)">All</div>`+
+    Object.keys(cats).map(k=>`<div class="chip" onclick="filterHistory('${k}',this)">${cats[k].icon} ${cats[k].name.split(' ')[0]}</div>`).join('');
+  histFilter='all'; renderHistList();
+}
+function renderHistList(){
+  let exps=[...data.expenses].reverse();
+  if(histFilter!=='all') exps=exps.filter(e=>e.cat===histFilter);
+  document.getElementById('all-count').textContent=exps.length;
+  document.getElementById('all-tx-list').innerHTML=exps.length===0
+    ?'<div class="empty"><div class="empty-art">📭</div><div class="empty-title">Nothing here yet</div><p>Add your first expense<br>using the + button below</p><div class="empty-cta" onclick="openModal()">+ Add Expense</div></div>'
+    :exps.map(txHTML).join('');
+}
+
+// ─── CHARTS ───
+let pieI,barI,luxI,chartMonthOffset=0;
+function shiftChartMonth(dir){
+  const today=new Date();
+  const targetDate=new Date(today.getFullYear(),today.getMonth()+chartMonthOffset+dir,1);
+  // don't go into future
+  if(targetDate>today) return;
+  chartMonthOffset+=dir;
+  renderCharts();
+}
+function renderCharts(){
+  const today=new Date();
+  const target=new Date(today.getFullYear(),today.getMonth()+chartMonthOffset,1);
+  const monthStr=`${target.getFullYear()}-${String(target.getMonth()+1).padStart(2,'0')}`;
+  // update nav
+  document.getElementById('chart-month-nav').textContent=target.toLocaleDateString('en-IN',{month:'long',year:'numeric'});
+  const nextBtn=document.getElementById('chart-next-btn');
+  if(nextBtn) nextBtn.style.opacity=chartMonthOffset===0?'0.3':'1';
+  const mExps=data.expenses.filter(e=>e.date.startsWith(monthStr));
+  const mTotal=mExps.reduce((s,e)=>s+e.amount,0);
+  const dWd=[...new Set(mExps.map(e=>e.date))].length||1;
+  document.getElementById('ov-month').textContent='₹'+mTotal;
+  document.getElementById('ov-avg').textContent='₹'+Math.round(mTotal/dWd);
+  document.getElementById('ov-txns').textContent=mExps.length;
+
+  const cats=getCats(); const cT={};
+  Object.keys(cats).forEach(k=>cT[k]=0);
+  mExps.forEach(e=>{cT[e.cat]=(cT[e.cat]||0)+e.amount;});
+  const nz=Object.keys(cT).filter(k=>cT[k]>0);
+
+  Chart.defaults.color='rgba(240,239,248,0.4)';
+  Chart.defaults.font.family='JetBrains Mono';
+  Chart.defaults.font.size=10;
+
+  if(pieI) pieI.destroy();
+  pieI=new Chart(document.getElementById('pieChart'),{
+    type:'doughnut',
+    data:{labels:nz.map(k=>(cats[k]?.icon||'')+' '+(cats[k]?.name||k)),
+      datasets:[{data:nz.map(k=>cT[k]),backgroundColor:['#7c6aff','#ff5e7a','#ffb547','#4ade80','#60d4f0','#f472b6','#a78bfa','#fb923c'],borderWidth:0,hoverOffset:8}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{padding:12,usePointStyle:true,pointStyleWidth:8}}}}
+  });
+
+  const d14=[],t14=[];
+  for(let i=13;i>=0;i--){
+    const d=new Date(); d.setDate(d.getDate()-i);
+    d14.push(d.toLocaleDateString('en-IN',{day:'numeric',month:'short'}));
+    t14.push(data.expenses.filter(e=>e.date===localDs(d)).reduce((s,e)=>s+e.amount,0));
+  }
+  if(barI) barI.destroy();
+  barI=new Chart(document.getElementById('barChart'),{
+    type:'bar',
+    data:{labels:d14,datasets:[{data:t14,
+      backgroundColor:t14.map((v,i)=>{const d=new Date();d.setDate(d.getDate()-(13-i));return v>getDailyForDate(localDs(d))?'rgba(255,94,122,0.5)':'rgba(124,106,255,0.5)';}),
+      borderColor:t14.map((v,i)=>{const d=new Date();d.setDate(d.getDate()-(13-i));return v>getDailyForDate(localDs(d))?'#ff5e7a':'#7c6aff';}),
+      borderWidth:1,borderRadius:6,borderSkipped:false}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{grid:{display:false},ticks:{maxRotation:0}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{callback:v=>'₹'+v}}}}
+  });
+
+  const lH=calcLuxury().history.slice(-14);
+  if(luxI) luxI.destroy();
+  luxI=new Chart(document.getElementById('luxuryChart'),{
+    type:'line',
+    data:{labels:lH.map(h=>new Date(h.date+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'})),
+      datasets:[{data:lH.map(h=>h.pool),borderColor:'#ffb547',backgroundColor:'rgba(255,181,71,0.06)',
+        borderWidth:2,fill:true,tension:0.4,
+        pointBackgroundColor:lH.map(h=>h.pool>=0?'#ffb547':'#ff5e7a'),pointRadius:4,pointBorderWidth:0}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{grid:{display:false},ticks:{maxRotation:0}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{callback:v=>'₹'+v}}}}
+  });
+}
+
+// ─── BUDGET ───
+function renderBudget(){
+  document.getElementById('b-daily').textContent='₹'+(data.settings.daily||0);
+  document.getElementById('b-monthly').textContent='₹'+autoMonthly();
+  const cats=getCats(), ms=todayStr().slice(0,7);
+  document.getElementById('budget-cat-list').innerHTML=Object.keys(cats).map(k=>{
+    const cat=cats[k], limit=data.settings.catBudgets[k]||0;
+    const spent=data.expenses.filter(e=>e.cat===k&&e.date.startsWith(ms)).reduce((s,e)=>s+e.amount,0);
+    const pct=limit?Math.min((spent/limit)*100,100):0;
+    const col=pct>90?'var(--danger)':pct>70?'var(--warn)':'var(--accent)';
+    return `<div class="budget-row">
+      <div class="budget-top">
+        <div class="budget-left"><span class="budget-icon">${cat.icon}</span><div><div class="budget-name">${cat.name}</div><div class="budget-spent">₹${spent} spent</div></div></div>
+        <div class="budget-right"><div class="budget-limit">${limit?'₹'+limit:'No limit'}</div><div class="budget-pct">${limit?Math.round(pct)+'%':''}</div></div>
+      </div>
+      <div class="prog-wrap" style="margin-top:0"><div class="prog-fill" style="width:${pct}%;background:${col}"></div></div>
+    </div>`;
+  }).join('');
+}
+
+// ─── SETTINGS ───
+function renderSettings(){
+  const cats=getCats();
+  document.getElementById('set-daily').value=data.settings.daily||'';
+  document.getElementById('set-monthly').value=autoMonthly()||'';
+
+  // limit history
+  const hist=[...data.limitHistory].sort((a,b)=>b.from.localeCompare(a.from));
+  document.getElementById('limit-history-list').innerHTML=hist.length===0
+    ?'<div style="font-size:.75rem;color:var(--text3);text-align:center;padding:12px">No limit history yet</div>'
+    :hist.map((h,i)=>`
+      <div class="limit-hist-item">
+        <div>
+          <div class="limit-hist-val">₹${h.daily}/day</div>
+          <div class="limit-hist-date">from ${fmt(h.from)}</div>
+        </div>
+        ${i===0?'<span class="limit-hist-current">current</span>':''}
+      </div>`).join('');
+
+  document.getElementById('cat-budget-inputs').innerHTML=Object.keys(cats).map((k,i,arr)=>`
+    <div class="form-group" style="display:flex;align-items:center;gap:8px;${i===arr.length-1?'margin-bottom:0':''}">
+      <div style="flex:1"><label class="form-label">${cats[k].icon} ${cats[k].name}</label><input class="form-input" id="cat-${k}" type="number" placeholder="0 = no limit" value="${data.settings.catBudgets[k]||''}"></div>
+      ${!DEFAULT_CATS[k]?`<button onclick="deleteCustomCat('${k}')" style="margin-top:18px;padding:8px 10px;border-radius:8px;background:transparent;border:1px solid var(--border);color:var(--danger);cursor:pointer;font-size:.7rem;flex-shrink:0">✕</button>`:''}
+    </div>`).join('');
+}
+function updateAutoMonthly(){
+  const daily=parseFloat(document.getElementById('set-daily').value)||0;
+  document.getElementById('set-monthly').value=daily*daysInMonth()||'';
+}
+function saveSettings(){
+  const newDaily=parseFloat(document.getElementById('set-daily').value)||0;
+  const oldDaily=data.settings.daily||0;
+
+  // if daily limit changed, record it in history
+  if(newDaily!==oldDaily){
+    const today=todayStr();
+    // remove any existing entry for today (overwrite same-day changes)
+    data.limitHistory=data.limitHistory.filter(h=>h.from!==today);
+    data.limitHistory.push({daily:newDaily,from:today});
+  }
+  data.settings.daily=newDaily;
+
+  const cats=getCats();
+  Object.keys(cats).forEach(k=>{const el=document.getElementById('cat-'+k);if(el) data.settings.catBudgets[k]=parseFloat(el.value)||0;});
+  save(); CATS=getCats(); renderHome(); renderSettings(); showToast('✅ Settings saved!');
+}
+
+// ─── PANEL NAV ───
+const LABELS={home:'Today',history:'All Transactions',charts:'Analytics',budget:'Budget',settings:'Settings'};
+const PANEL_ORDER=['history','charts','home','budget','settings'];
+let _appSwipe={};
+function appSwipeStart(e){
+  // ignore if inside a tx-item (those have their own swipe)
+  if(e.target.closest('.tx-item')) return;
+  // ignore if inside modal
+  if(e.target.closest('.modal-overlay')) return;
+  const t=e.touches[0];
+  _appSwipe={x:t.clientX,y:t.clientY};
+}
+function appSwipeMove(e){
+  if(!_appSwipe.x) return;
+  if(e.target.closest('.tx-item')) return;
+  if(e.target.closest('.modal-overlay')) return;
+  const dx=e.touches[0].clientX-_appSwipe.x;
+  const dy=e.touches[0].clientY-_appSwipe.y;
+  _appSwipe.dx=dx; _appSwipe.dy=dy;
+}
+function appSwipeEnd(e){
+  if(!_appSwipe.x) return;
+  const {dx=0,dy=0}=_appSwipe;
+  _appSwipe={};
+  if(Math.abs(dy)>Math.abs(dx)*1.2) return; // vertical scroll
+  if(Math.abs(dx)<50) return; // too short
+  const cur=document.querySelector('.panel.active')?.id?.replace('panel-','');
+  if(!cur) return;
+  const idx=PANEL_ORDER.indexOf(cur);
+  if(dx<0 && idx<PANEL_ORDER.length-1) showPanel(PANEL_ORDER[idx+1],'left');
+  if(dx>0 && idx>0) showPanel(PANEL_ORDER[idx-1],'right');
+}
+function showPanel(name, dir){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active','slide-in-left','slide-in-right'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const homeWrap=document.getElementById('nav-home');
+  const homeFab=document.getElementById('nav-home-fab');
+  if(name==='home'){
+    homeWrap.classList.add('active-home');
+    homeFab.classList.add('active-home');
+  } else {
+    homeWrap.classList.remove('active-home');
+    homeFab.classList.remove('active-home');
+    document.getElementById('nav-'+name)?.classList.add('active');
+  }
+  const panel=document.getElementById('panel-'+name);
+  panel.classList.add('active');
+  if(dir==='left') panel.classList.add('slide-in-left');
+  else if(dir==='right') panel.classList.add('slide-in-right');
+  document.getElementById('panel-subtitle').textContent=name==='home'?getGreeting():LABELS[name];
+  if(name==='charts') renderCharts();
+  else if(name==='budget') renderBudget();
+  else if(name==='settings') renderSettings();
+  else if(name==='history') renderHistory();
+  else renderHome();
+}
+
+// ─── MODAL ───
+function openModal(){
+  document.getElementById('modal-overlay').classList.add('open');
+  document.getElementById('exp-date').value=todayStr();
+  document.getElementById('new-cat-form').style.display='none';
+  document.getElementById('save-as-quick').checked=false;
+  buildCatGrid();
+  setTimeout(()=>document.getElementById('exp-amount').focus(),300);
+}
+function closeModal(){
+  const modal=document.querySelector('#modal-overlay .modal');
+  if(!modal) return;
+  modal.classList.add('closing');
+  setTimeout(()=>{
+    document.getElementById('modal-overlay').classList.remove('open');
+    modal.classList.remove('closing');
+  },280);
+}
+function closeModalOutside(e){if(e.target.id==='modal-overlay') closeModal();}
+function selectCat(el){document.querySelectorAll('.cat-btn').forEach(b=>b.classList.remove('selected'));el.classList.add('selected');}
+function buildCatGrid(){
+  const cats=getCats(), grid=document.getElementById('cat-grid');
+  const prev=grid.querySelector('.cat-btn.selected')?.dataset.cat||'food';
+  grid.innerHTML=Object.keys(cats).map((k,i)=>
+    `<div class="cat-btn ${k===prev||(i===0&&!grid.querySelector('.selected'))?'selected':''}" data-cat="${k}" onclick="selectCat(this)"><span class="cat-icon-lg">${cats[k].icon}</span>${cats[k].name.split(' ')[0]}</div>`).join('');
+}
+function toggleNewCatForm(){
+  const f=document.getElementById('new-cat-form');
+  f.style.display=f.style.display==='none'?'block':'none';
+  if(f.style.display==='block') document.getElementById('new-cat-emoji').focus();
+}
+function saveNewCat(){
+  const emoji=document.getElementById('new-cat-emoji').value.trim()||'📌';
+  const name=document.getElementById('new-cat-name').value.trim();
+  if(!name){showToast('⚠️ Enter a category name');return;}
+  const key='custom_'+name.toLowerCase().replace(/[^a-z0-9]/g,'_')+'_'+Date.now().toString().slice(-4);
+  data.customCats[key]={name,icon:emoji}; data.settings.catBudgets[key]=0;
+  save(); CATS=getCats();
+  document.getElementById('new-cat-emoji').value=''; document.getElementById('new-cat-name').value='';
+  document.getElementById('new-cat-form').style.display='none'; buildCatGrid();
+  setTimeout(()=>{document.querySelectorAll('.cat-btn').forEach(b=>b.classList.remove('selected'));const nb=[...document.querySelectorAll('.cat-btn')].find(b=>b.dataset.cat===key);if(nb)nb.classList.add('selected');},50);
+  showToast('✅ "'+name+'" added!');
+}
+function deleteCustomCat(key){
+  if(!confirm('Delete this category?')) return;
+  delete data.customCats[key]; save(); CATS=getCats(); renderSettings(); showToast('🗑️ Category deleted');
+}
+
+// ─── ADD EXPENSE ───
+function addExpense(){
+  const amount=parseFloat(document.getElementById('exp-amount').value);
+  const desc=document.getElementById('exp-desc').value.trim();
+  const date=document.getElementById('exp-date').value;
+  const cat=document.querySelector('.cat-btn.selected')?.dataset.cat||'misc';
+  const saveQuick=document.getElementById('save-as-quick').checked;
+  if(!amount||amount<=0){showToast('⚠️ Enter a valid amount');return;}
+  if(!date){showToast('⚠️ Pick a date');return;}
+  data.expenses.push({id:Date.now().toString(),amount,desc,date,cat});
+
+  if(saveQuick){
+    // avoid duplicate shortcuts (same cat+amount+name)
+    const exists=data.quickShortcuts.some(s=>s.cat===cat&&s.amount===amount&&s.name===desc);
+    if(!exists) data.quickShortcuts.push({id:'qs_'+Date.now(),amount,name:desc||getCats()[cat]?.name||cat,cat});
+  }
+
+  save();
+  document.getElementById('exp-amount').value=''; document.getElementById('exp-desc').value='';
+  closeModal(); renderHome();
+  const todayTotal=data.expenses.filter(e=>e.date===todayStr()).reduce((s,e)=>s+e.amount,0);
+  const daily=data.settings.daily;
+  if(daily&&todayTotal>daily) showToast('⚠️ Over limit! -₹'+(todayTotal-daily)+' from pool');
+  else showToast(saveQuick?'⚡ Added & saved shortcut!':'✅ ₹'+amount+' added!');
+  // haptic-style animation on luxury card
+  const luxEl=document.querySelector('.luxury-hero');
+  if(luxEl){luxEl.classList.remove('lux-pop');void luxEl.offsetWidth;luxEl.classList.add('lux-pop');}
+}
+
+function deleteExpense(id){
+  const el=document.getElementById('tx-'+id);
+  if(el){
+    el.classList.add('deleting');
+    setTimeout(()=>{
+      data.expenses=data.expenses.filter(e=>e.id!==id);
+      save(); renderHome(); renderHistList();
+    },280);
+  } else {
+    data.expenses=data.expenses.filter(e=>e.id!==id);
+    save(); renderHome(); renderHistList();
+  }
+  showToast('🗑️ Deleted');
+}
+
+function exportData(){
+  const exportObj = {
+    version: 1,
+    exportedAt: todayStr(),
+    data: data
+  };
+  const json = JSON.stringify(exportObj, null, 2);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([json], {type:'application/json'}));
+  a.download = 'muski_backup_' + todayStr() + '.json';
+  a.click();
+  showToast('✅ Backup exported!');
+}
+
+function importData(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev){
+    try {
+      const parsed = JSON.parse(ev.target.result);
+      // support both raw data object and wrapped export format
+      const imported = parsed.data || parsed;
+      // validate minimally
+      if(!imported.expenses || !imported.settings){
+        showToast('⚠️ Invalid backup file'); return;
+      }
+      if(!confirm('This will replace ALL current data with the backup. Continue?')) return;
+      data = imported;
+      if(!data.customCats) data.customCats={};
+      if(!data.luxNotes) data.luxNotes=[];
+      if(!data.quickShortcuts) data.quickShortcuts=[];
+      if(!data.limitHistory) data.limitHistory=data.settings.daily?[{daily:data.settings.daily,from:'2000-01-01'}]:[];
+      CATS = getCats();
+      save();
+      renderHome();
+      renderSettings();
+      showToast('✅ Data restored successfully!');
+    } catch(err){
+      showToast('⚠️ Could not read file');
+    }
+    // reset file input so same file can be imported again
+    e.target.value='';
+  };
+  reader.readAsText(file);
+}
+
+function confirmReset(){
+  if(confirm('Delete ALL data? This cannot be undone.')){
+    data={...DEF_DATA,expenses:[],customCats:{},luxNotes:[],quickShortcuts:[],limitHistory:[],settings:{daily:300,catBudgets:{food:2000,transport:1500,study:1000,entertainment:800,rent:0,misc:500}}};
+    CATS=getCats(); save(); renderHome(); showToast('🗑️ All data cleared');
+  }
+}
+
+
+
+// ─── CONFETTI ───
+let _lastLuxMilestone=0;
+function checkLuxMilestone(pool){
+  if(pool<=0) return;
+  const milestone=Math.floor(pool/500)*500;
+  if(milestone>0 && milestone>_lastLuxMilestone){
+    _lastLuxMilestone=milestone;
+    launchConfetti();
+    showToast('🎊 Luxury pool hit ₹'+milestone+'!');
+  }
+}
+function launchConfetti(){
+  const canvas=document.getElementById('confetti-canvas');
+  const ctx=canvas.getContext('2d');
+  canvas.width=window.innerWidth;
+  canvas.height=window.innerHeight;
+  const pieces=[];
+  const colors=['#7c6aff','#ffb547','#ff5e7a','#4ade80','#60d4f0','#a78bfa','#fbbf24'];
+  for(let i=0;i<120;i++){
+    pieces.push({
+      x:Math.random()*canvas.width, y:-10-Math.random()*100,
+      r:Math.random()*6+3, color:colors[Math.floor(Math.random()*colors.length)],
+      vx:(Math.random()-0.5)*4, vy:Math.random()*4+2,
+      angle:Math.random()*360, va:(Math.random()-0.5)*8,
+      shape:Math.random()>0.5?'rect':'circle', w:Math.random()*10+4, h:Math.random()*5+3
+    });
+  }
+  let frame=0;
+  function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    pieces.forEach(p=>{
+      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.angle*Math.PI/180);
+      ctx.fillStyle=p.color; ctx.globalAlpha=Math.max(0,1-frame/90);
+      if(p.shape==='circle'){ctx.beginPath();ctx.arc(0,0,p.r,0,Math.PI*2);ctx.fill();}
+      else{ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);}
+      ctx.restore();
+      p.x+=p.vx; p.y+=p.vy; p.angle+=p.va; p.vy+=0.08;
+    });
+    frame++;
+    if(frame<100) requestAnimationFrame(draw);
+    else ctx.clearRect(0,0,canvas.width,canvas.height);
+  }
+  draw();
+}
+
+// ─── SWIPE TO DELETE ───
+const _swipe={};
+function swipeStart(e,el){
+  const t=e.touches[0];
+  _swipe[el.dataset.id]={x:t.clientX,y:t.clientY,dx:0,started:true};
+  el.classList.add('swiping');
+}
+function swipeMove(e,el){
+  const id=el.dataset.id, s=_swipe[id];
+  if(!s||!s.started) return;
+  const t=e.touches[0];
+  const dx=t.clientX-s.x, dy=t.clientY-s.y;
+  // only allow left swipe, ignore if mostly vertical
+  if(Math.abs(dy)>Math.abs(dx)*1.5){_swipe[id].started=false;el.style.transform='';return;}
+  if(dx>0) return; // no right swipe
+  s.dx=dx;
+  const move=Math.max(dx,-90);
+  el.style.transform=`translateX(${move}px)`;
+  const bg=document.getElementById('delbg-'+id);
+  if(bg) bg.style.opacity=Math.min(Math.abs(move)/70,1);
+  e.preventDefault();
+}
+function swipeEnd(e,el){
+  const id=el.dataset.id, s=_swipe[id];
+  el.classList.remove('swiping');
+  if(!s) return;
+  if(s.dx<-60){
+    // trigger delete with snap animation
+    el.style.transition='transform .2s ease';
+    el.style.transform='translateX(-110%)';
+    setTimeout(()=>deleteExpense(id),180);
+  } else {
+    el.style.transform='';
+    const bg=document.getElementById('delbg-'+id);
+    if(bg) bg.style.opacity=0;
+  }
+  delete _swipe[id];
+}
+
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+
+// ─── SERVICE WORKER ───
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .then(reg => console.log('SW registered:', reg.scope))
+      .catch(err => console.log('SW failed:', err));
+  });
+}
+window.addEventListener('load',()=>{
+  // ensure limitHistory has at least the current daily limit seeded
+  if(data.limitHistory.length===0 && data.settings.daily){
+    data.limitHistory=[{daily:data.settings.daily,from:'2000-01-01'}];
+    save();
+  }
+  setTimeout(()=>{
+    document.getElementById('splash').style.opacity='0';
+    setTimeout(()=>{
+      document.getElementById('splash').style.display='none';
+      document.getElementById('app').classList.add('visible');
+      // set home as active on load
+      document.getElementById('nav-home').classList.add('active-home');
+      document.getElementById('nav-home-fab').classList.add('active-home');
+      renderHome();
+    },600);
+  },1600);
+});
+</script>
+</body>
+</html>
